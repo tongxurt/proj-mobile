@@ -329,7 +329,9 @@
               <view class="shot-text">{{ item?.desc }}</view>
             </view>
             <view class="shot-content-img">
-              <view class="shot-label">画面参考：</view>
+              <view class="shot-label">画面参考：
+                <view>建议时长：{{ timeLine(item) }}s</view>
+              </view>
               <view style="position: relative;">
                 <image
                   class="shot-img"
@@ -373,7 +375,12 @@
                   src="/static/video_1.svg"
                   mode="aspectFill"
                 />
-                {{ item.uploadUrl }}
+                <view class="edit-btn">{{ item.uploadUrl }}</view>
+                <image
+                  @click.stop="edit(item, key)"
+                  src="/static/edit.svg"
+                  mode="aspectFill"
+                />
               </view>
             </view>
           </view>
@@ -553,14 +560,19 @@ export default {
     async oneClickSlicing () {
     },
     async uploadImg (url, index) {
-      const data = await request({
-        url: `/api/pro/v1/tasks/${this.id}`,
-        method: 'PATCH',
-        data: { "action": "updateProduction", params: { production: url, index: index.toString() } }
-      })
-      if (data.code === "UNAUTHORIZED") {
-        this.isLogin = true
-        return
+      try {
+        const data = await request({
+          url: `/api/pro/v1/tasks/${this.id}`,
+          method: 'PATCH',
+          data: { "action": "updateProduction", params: { production: url, index: index.toString() } }
+        })
+        uni.hideLoading()
+        if (data.code === "UNAUTHORIZED") {
+          this.isLogin = true
+          return
+        }
+      } catch (error) {
+        uni.hideLoading()
       }
     },
     async regen () {
@@ -611,7 +623,11 @@ export default {
     toggleExpand (item, index) {
       this.$set(item, 'isExpanded', !item.isExpanded)
     },
-
+    timeLine (item) {
+      const timeStart = parseFloat(item.reference?.timeStart) || 0
+      const timeEnd = parseFloat(item.reference?.timeEnd) || 0
+      return Math.ceil(timeEnd - timeStart)
+    },
     play (item) {
       this.hasReachedEnd = false
       this.isVideoLoaded = false
@@ -622,7 +638,7 @@ export default {
       this.currentVideo = {
         url: item.reference?.url,
         timeStart: timeStart,
-        timeEnd: timeEnd + 2
+        timeEnd: timeEnd
       }
 
       this.currentTime = timeStart
@@ -695,7 +711,9 @@ export default {
       const n = name.split('/')
       return n[n.length - 1]
     },
-
+    edit (item, index) {
+      this.uploadFile(item.tempFilePath, item.fileType, item, index)
+    },
     async upload (item, index) {
       const that = this
       uni.chooseMedia({
@@ -704,18 +722,55 @@ export default {
         sourceType: ['album'],
         success: (chooseMediaRes) => {
           const { tempFilePath, fileType } = chooseMediaRes.tempFiles[0]
-          const name = that.getFileName(tempFilePath)
+          that.uploadFile(tempFilePath, fileType, item, index)
+          // const name = that.getFileName(tempFilePath)
+          // uni.request({
+          //   url: `${config.qiniuHost}?bucket=${config.qiniuBucket}`,
+          //   method: 'GET',
+          //   success: async (res) => {
+          //     uni.uploadFile({
+          //       url: 'https://upload.qiniup.com', //仅为示例，非真实的接口地址
+          //       filePath: tempFilePath,
+          //       name: 'file',
+          //       formData: {
+          //         uri: tempFilePath,
+          //         type: fileType,
+          //         name,
+          //         key: name,
+          //         token: res.data.data.token
+          //       },
+          //       success: () => {
+          //         const url = `${config.qiniuDownload}/${name}`
+          //         console.log(url)
+          //       }
+          //     });
+          //   },
+          // })
+        }
+      });
+    },
+    uploadFile (tempFilePath, fileType, item, index) {
+      const that = this
+      const name = that.getFileName(tempFilePath)
 
+      uni.openVideoEditor({
+        filePath: tempFilePath,
+        minDuration: 0,
+        maxDuration: 60,
+        success: (r) => {
+          uni.showLoading({
+            title: '加载中...',
+          })
           uni.request({
             url: `${config.qiniuHost}?bucket=${config.qiniuBucket}`,
             method: 'GET',
             success: async (res) => {
               uni.uploadFile({
                 url: 'https://upload.qiniup.com', //仅为示例，非真实的接口地址
-                filePath: tempFilePath,
+                filePath: r.tempFilePath,
                 name: 'file',
                 formData: {
-                  uri: tempFilePath,
+                  uri: r.tempFilePath,
                   type: fileType,
                   name,
                   key: name,
@@ -724,16 +779,18 @@ export default {
                 success: () => {
                   const url = `${config.qiniuDownload}/${name}`
                   item.uploadUrl = url
+                  item.tempFilePath = r.tempFilePath
+                  item.fileType = fileType
                   that.uploadImg(url, index)
                 }
               });
             },
-            fail: res => {
-              console.log(res);
+            fail: () => {
+              uni.hideLoading()
             }
           })
         }
-      });
+      })
     },
     getSetps () {
       return Object.entries(this.data.steps).map(([key, value]) => {
@@ -1296,6 +1353,9 @@ export default {
           flex-shrink: 0;
           font-weight: bold;
           margin-bottom: 20rpx;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
         }
 
         .shot-img {
@@ -1398,10 +1458,18 @@ export default {
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
+          display: flex;
+          gap: 15rpx;
+          align-items: center;
           image {
-            width: 30rpx;
-            height: 30rpx;
+            width: 35rpx;
+            height: 35rpx;
             vertical-align: middle;
+          }
+          .edit-btn {
+            flex: 1;
+            min-width: 1rpx;
+            overflow: hidden;
           }
         }
 
@@ -1822,10 +1890,10 @@ export default {
 }
 // 加载中状态样式
 .work-loading {
-  background: #f7f8fa;
+  // background: #f7f8fa;
   border-radius: 12rpx;
   padding: 20rpx;
-  margin-bottom: 16rpx;
+  // margin-bottom: 16rpx;
 
   .steps-list {
     .step-item {
@@ -1909,7 +1977,7 @@ export default {
   .step-sub-content {
     margin-top: 20rpx;
     margin-left: 48rpx; // 对齐步骤文本
-    padding: 20rpx;
+    padding: 15rpx;
     background: #ffffff;
     border-radius: 16rpx;
     box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.08);
@@ -1919,8 +1987,8 @@ export default {
       .text-item {
         display: flex;
         align-items: flex-start;
-        margin-bottom: 12rpx;
-        padding: 12rpx 0;
+        // margin-bottom: 12rpx;
+        padding: 10rpx 0;
         border-bottom: 1rpx solid #f5f5f5;
 
         &:last-child {
@@ -1929,27 +1997,26 @@ export default {
         }
 
         .text-item-index {
-          margin-top: 10rpx;
+          // margin-top: 10rpx;
           width: 40rpx;
           height: 40rpx;
           border-radius: 50%;
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-          color: #fff;
+          // background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          color: #1fa95d;
           font-size: 22rpx;
           font-weight: bold;
           display: flex;
           align-items: center;
           justify-content: center;
-          margin-right: 16rpx;
+          margin-right: 10rpx;
           flex-shrink: 0;
         }
 
         .text-item-content {
           flex: 1;
-          font-size: 26rpx;
-          line-height: 1.6;
+          font-size: 24rpx;
+          // line-height: 1.6;
           color: #333;
-          padding-top: 8rpx;
         }
       }
 

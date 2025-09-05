@@ -787,9 +787,9 @@ export default {
 
       // 加载中状态样式
       .work-loading {
-        background: #f7f8fa;
+        // background: #f7f8fa;
         border-radius: 12rpx;
-        padding: 20rpx;
+        // padding: 20rpx;
         margin-bottom: 16rpx;
 
         .steps-list {
@@ -925,7 +925,7 @@ export default {
 .step-sub-content {
   margin-top: 20rpx;
   margin-left: 48rpx; // 对齐步骤文本
-  padding: 20rpx;
+  padding: 15rpx;
   background: #ffffff;
   border-radius: 16rpx;
   box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.08);
@@ -935,8 +935,8 @@ export default {
     .text-item {
       display: flex;
       align-items: flex-start;
-      margin-bottom: 12rpx;
-      padding: 12rpx 0;
+      // margin-bottom: 12rpx;
+      padding: 10rpx 0;
       border-bottom: 1rpx solid #f5f5f5;
 
       &:last-child {
@@ -945,27 +945,26 @@ export default {
       }
 
       .text-item-index {
-        margin-top: 10rpx;
+        // margin-top: 10rpx;
         width: 40rpx;
         height: 40rpx;
         border-radius: 50%;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: #fff;
+        // background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: #1fa95d;
         font-size: 22rpx;
         font-weight: bold;
         display: flex;
         align-items: center;
         justify-content: center;
-        margin-right: 16rpx;
+        margin-right: 10rpx;
         flex-shrink: 0;
       }
 
       .text-item-content {
         flex: 1;
-        font-size: 26rpx;
-        line-height: 1.6;
+        font-size: 24rpx;
+        // line-height: 1.6;
         color: #333;
-        padding-top: 8rpx;
       }
     }
 

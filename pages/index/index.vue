@@ -82,9 +82,34 @@
         @click="generateScript"
       >生成爆款脚本</button>
     </view>
+    <view class="title-video">
+      爆单百万达人都在用</view>
+    <view
+      class="video-list"
+      ref="videoList"
+    >
+      <view
+        class="video-container"
+        :style="{ transform: `translateX(${scrollOffset}px)` }"
+      >
+        <video
+          class="video"
+          v-for="(video, index) in displayVideos"
+          :key="index"
+          :src="video"
+          :controls="false"
+          :autoplay="true"
+          :loop="true"
+          :muted="true"
+        />
+      </view>
+    </view>
 
     <!-- 分镜头脚本区域 -->
-    <view class="script-card">
+    <view
+      v-if="false"
+      class="script-card"
+    >
       <view class="script-header">
         <text class="script-title">分镜头脚本</text>
         <button
@@ -182,6 +207,18 @@ export default {
     return {
       productLink: '',
       showDialog: false,
+      videos: [
+        "https://res.veogo.cn/IC0BgQJJFRUg9b6cd1347d0fd31124f342a5bd567fdc.mp4",
+        "https://res.veogo.cn/Uj6xs1EKwYrj13e854ce0477e329420bfe8c18bc0b4c.mp4",
+        "https://res.veogo.cn/TOPeTRge2BdOf4544281db6e5da9b770231b6650f118.mp4",
+        "https://res.veogo.cn/mYpFI8xM8v6Jd80c1ab13e6cc7efe93272c6de4e8f87.mp4",
+        "https://res.veogo.cn/3Fm6gs2RW7817c7ce94511bd238efebccd6d763101a0.mp4",
+        "https://res.veogo.cn/3fVjdXIRjE4yaf6a8e95654996c71a5334adebe1abdf.mp4",
+        "https://res.veogo.cn/6nn7JaZ1tYhp843ef77e36fa8f90afe9b5f96e922c8c.mp4",
+        "https://res.veogo.cn/ohlSdWvnI5VT8568793e5a75c65cdb7c6e0544fb3941.mp4",
+        "https://res.veogo.cn/MXPsdbj2JSiycc7f5319c839bd2007759f32c6f465d4.mp4",
+        "https://res.veogo.cn/Q1X8JfYhUS654114d1084022c31e0cd54be892d24e5f.mp4"
+      ],
       steps: [
         '正在分析商品链接...',
         '成功获取商品信息',
@@ -325,7 +362,10 @@ export default {
       ],
       currentScriptIndex: 0, // 当前显示的文案索引
       freeInfo: {},
-      isLogin: false
+      isLogin: false,
+      scrollOffset: 0, // 滚动偏移量
+      displayVideos: [], // 实际显示的视频数组
+      scrollInterval: null // 滚动定时器
     }
   },
   computed: {
@@ -449,6 +489,39 @@ export default {
     regenerateScript () {
       // 在两个文案集合之间轮播
       this.currentScriptIndex = (this.currentScriptIndex + 1) % 2;
+    },
+    // 初始化视频列表
+    initVideoList () {
+      this.displayVideos = [...this.videos, ...this.videos]; // 复制视频数组，实现无缝滚动
+      this.$nextTick(() => {
+        this.startScroll();
+      });
+    },
+    // 开始滚动
+    startScroll () {
+      if (this.scrollInterval) {
+        clearInterval(this.scrollInterval);
+      }
+
+      const videoWidth = 150; // 视频宽度
+      const gap = 20; // 间距
+      const totalWidth = (videoWidth + gap) * this.videos.length; // 一组视频的总宽度
+
+      this.scrollInterval = setInterval(() => {
+        this.scrollOffset -= 1; // 向左滚动
+
+        // 当滚动到第一组视频结束时，重置到开始位置
+        if (Math.abs(this.scrollOffset) >= totalWidth) {
+          this.scrollOffset = 0;
+        }
+      }, 30); // 每30ms更新一次，控制滚动速度
+    },
+    // 停止滚动
+    stopScroll () {
+      if (this.scrollInterval) {
+        clearInterval(this.scrollInterval);
+        this.scrollInterval = null;
+      }
     }
   },
   onShow () {
@@ -466,9 +539,11 @@ export default {
     //   return
     // }
     this.init()
+    this.initVideoList() // 在 onShow 中初始化视频列表
   },
   beforeDestroy () {
     if (this.stepTimer) clearTimeout(this.stepTimer);
+    this.stopScroll(); // 组件销毁时停止滚动
   }
 }
 </script>
@@ -845,5 +920,31 @@ export default {
   color: #888;
   text-align: center;
   margin-top: 18rpx;
+}
+.video-list {
+  width: 100%;
+  overflow: hidden;
+  position: relative;
+
+  .video-container {
+    display: flex;
+    gap: 20rpx;
+    will-change: transform;
+
+    .video {
+      width: 150px;
+      height: 260px;
+      flex-shrink: 0;
+      border-radius: 12rpx;
+      object-fit: cover;
+    }
+  }
+}
+.title-video {
+  font-size: 34rpx;
+  color: #333;
+  margin: 30rpx 0;
+  font-weight: bold;
+  text-align: center;
 }
 </style>

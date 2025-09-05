@@ -112,7 +112,7 @@ export default {
           this.isLogin = true
           return
         }
-        this.url = `https://open.douyin.com/platform/oauth/pc/auth?client_key=awdihb5n6xqjs2lm&response_type=code&scope=user_info&redirect_uri=https%3A%2F%2Fy.yoozyai.com%2Fapi%2Fpro%2Fdouyin%2Fcallback&state=${data.data._id}`
+        this.url = `https://d.yoozyai.com/platform/oauth/pc/auth?client_key=awdihb5n6xqjs2lm&response_type=code&scope=user_info&redirect_uri=https%3A%2F%2Fy.yoozyai.com%2Fapi%2Fpro%2Fdouyin%2Fcallback&state=${data.data._id}`
       } catch (error) {
         console.log(error);
       }
