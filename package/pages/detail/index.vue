@@ -142,6 +142,14 @@
               </view>
             </template>
 
+            <template v-if="step.type === 'markdown'">
+              <view class="text-list">
+                <view class="text-item-content">
+                  <ua-markdown :source="step.sub" />
+                </view>
+              </view>
+            </template>
+
             <!-- 图片类型展示 -->
             <template v-if="step.type === 'image'">
               <view class="image-grid">
@@ -193,7 +201,7 @@
           <view class="script-meta">{{ formatTimestamp(data.createdAt) }} 创建</view>
           <view class="script-tags">
             <view class="tag pink">{{data?.commodity?.category}}</view>
-            <view class="tag blue">{{ data.script.segments.length }} 个镜头</view>
+            <view class="tag blue">{{ data.script.segments.length }}个镜头</view>
           </view>
         </view>
 
@@ -480,9 +488,11 @@ import request from "../../../request";
 import config from "../../../config";
 import share from "../../../pages/mixins/share";
 import Login from "../../../components/login/index.vue";
+import { uaMarkdown } from "@/components/ua-markdown/ua-markdown.vue";
 export default {
   mixins: [share],
   components: {
+    uaMarkdown,
     Login
   },
   data () {
@@ -798,8 +808,8 @@ export default {
         return {
           title: value.title,
           status: value.status,
-          sub: data.images || data.sellingPoints || data.targetAudience || data.usageScenarios || [],
-          type: data.images ? "image" : "text"
+          sub: data.images || data.sellingPoints || data.targetAudience || data.usageScenarios || data.logic || [],
+          type: data.images ? "image" : data.logic ? 'markdown' : "text"
         }
       }).filter(item => item.status !== 'waiting')
     },
@@ -1199,8 +1209,11 @@ export default {
         padding: 4rpx 18rpx;
         border-radius: 8rpx;
         margin-right: 16rpx;
-
+        white-space: nowrap;
         &.pink {
+          min-width: 1px;
+          overflow: hidden;
+          text-overflow: ellipsis;
           background: #ffe6ef;
           color: #e94f8b;
         }
@@ -1899,7 +1912,7 @@ export default {
     .step-item {
       display: flex;
       align-items: center;
-      margin-bottom: 16rpx;
+      // margin-bottom: 16rpx;
       opacity: 0;
       animation: stepFadeIn 0.5s ease-out forwards;
       margin-top: 20rpx;
@@ -1975,12 +1988,12 @@ export default {
 
   // 进度详情内容样式
   .step-sub-content {
-    margin-top: 20rpx;
+    // margin-top: 20rpx;
     margin-left: 48rpx; // 对齐步骤文本
     padding: 15rpx;
-    background: #ffffff;
-    border-radius: 16rpx;
-    box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.08);
+    // background: #ffffff;
+    // border-radius: 16rpx;
+    // box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.08);
 
     // 文本列表样式
     .text-list {
@@ -1988,8 +2001,8 @@ export default {
         display: flex;
         align-items: flex-start;
         // margin-bottom: 12rpx;
-        padding: 10rpx 0;
-        border-bottom: 1rpx solid #f5f5f5;
+        // padding: 10rpx 0;
+        // border-bottom: 1rpx solid #f5f5f5;
 
         &:last-child {
           margin-bottom: 0;
@@ -2016,7 +2029,7 @@ export default {
           flex: 1;
           font-size: 24rpx;
           // line-height: 1.6;
-          color: #333;
+          color: #666;
         }
       }
 

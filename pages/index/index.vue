@@ -92,16 +92,26 @@
         class="video-container"
         :style="{ transform: `translateX(${scrollOffset}px)` }"
       >
-        <video
-          class="video"
+        <view
           v-for="(video, index) in displayVideos"
           :key="index"
-          :src="video"
-          :controls="false"
-          :autoplay="true"
-          :loop="true"
-          :muted="true"
-        />
+          class="video-wrapper"
+        >
+          <view
+            class="video-skeleton"
+            v-show="!videoLoaded[index]"
+          ></view>
+          <video
+            class="video"
+            :src="video"
+            :controls="false"
+            :autoplay="true"
+            :loop="true"
+            :muted="true"
+            @play="onVideoLoaded(index)"
+            :style="{ opacity: videoLoaded[index] ? 1 : 0 }"
+          />
+        </view>
       </view>
     </view>
 
@@ -201,7 +211,7 @@ import Login from "@/components/login/index.vue";
 export default {
   mixins: [share],
   components: {
-    Login
+    Login,
   },
   data () {
     return {
@@ -365,7 +375,8 @@ export default {
       isLogin: false,
       scrollOffset: 0, // 滚动偏移量
       displayVideos: [], // 实际显示的视频数组
-      scrollInterval: null // 滚动定时器
+      scrollInterval: null, // 滚动定时器
+      videoLoaded: [], // 跟踪视频加载状态
     }
   },
   computed: {
@@ -490,9 +501,10 @@ export default {
       // 在两个文案集合之间轮播
       this.currentScriptIndex = (this.currentScriptIndex + 1) % 2;
     },
-    // 初始化视频列表
+    // 初始化视频列表时重置加载状态
     initVideoList () {
-      this.displayVideos = [...this.videos, ...this.videos]; // 复制视频数组，实现无缝滚动
+      this.displayVideos = [...this.videos, ...this.videos];
+      this.videoLoaded = new Array(this.displayVideos.length).fill(false);
       this.$nextTick(() => {
         this.startScroll();
       });
@@ -522,6 +534,13 @@ export default {
         clearInterval(this.scrollInterval);
         this.scrollInterval = null;
       }
+    },
+    // 处理视频加载完成事件
+    onVideoLoaded (index) {
+      if (this.videoLoaded[index]) {
+        return
+      }
+      this.$set(this.videoLoaded, index, true);
     }
   },
   onShow () {
@@ -553,7 +572,7 @@ export default {
   padding: 32rpx;
   background: #f7f8fa;
   min-height: 100vh;
-  padding-bottom: 110rpx;
+  padding-bottom: 120rpx;
   .header {
     display: flex;
     justify-content: space-between;
@@ -931,12 +950,38 @@ export default {
     gap: 20rpx;
     will-change: transform;
 
-    .video {
-      width: 150px;
+    .video-wrapper {
+      position: relative;
+      width: 146px;
       height: 260px;
       flex-shrink: 0;
       border-radius: 12rpx;
-      object-fit: cover;
+      overflow: hidden;
+
+      .video-skeleton {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(
+          90deg,
+          #e5e7eb 25%,
+          #d5d7db 50%,
+          #e5e7eb 75%
+        );
+        background-size: 200% 100%;
+        animation: skeleton-shimmer 1.5s infinite;
+        z-index: 1;
+      }
+
+      .video {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        z-index: 2;
+      }
     }
   }
 }
