@@ -325,7 +325,12 @@
               </view> -->
             </view>
             <view class="shot-content">
-              <view class="shot-label">口播文案：</view>
+              <view class="shot-label">口播文案：
+                <image
+                  @click="copy(item?.content?.subtitle)"
+                  src="/static/copy.svg"
+                />
+              </view>
               <view class="shot-text">{{ item?.content?.subtitle }}</view>
             </view>
             <!--            <view class="shot-content">-->
@@ -333,7 +338,12 @@
             <!--              <view class="shot-text">{{ item?.content?.textInVideo }}</view>-->
             <!--            </view>-->
             <view class="shot-content">
-              <view class="shot-label">画面解读：</view>
+              <view class="shot-label">画面解读：
+                <image
+                  @click="copy(item?.desc)"
+                  src="/static/copy.svg"
+                />
+              </view>
               <view class="shot-text">{{ item?.desc }}</view>
             </view>
             <view class="shot-content-img">
@@ -399,10 +409,10 @@
       <view class="footer-bar">
         <view class="footer-bar-text">已上传素材({{ uploadUrlLength }}/{{ data.script.segments.length }})</view>
         <view class="footer-btn-box">
-          <button
+          <!-- <button
             class="footer-btn outline"
             @click="exportScript"
-          >导出脚本</button>
+          >导出脚本</button> -->
           <button
             class="footer-btn"
             @click="oneClickSlicing"
@@ -478,6 +488,12 @@
         >
           <view class="vip-content-subTitle">{{ item }}</view>
         </view>
+        <view class="copy">
+          <image
+            @click="copy(shootingStyle.join(''))"
+            src="/static/copy.svg"
+          />
+        </view>
       </view>
     </view>
   </view>
@@ -536,6 +552,17 @@ export default {
     }
   },
   methods: {
+    copy (data) {
+      uni.setClipboardData({
+        data: data,
+        success: function () {
+          uni.showToast({
+            title: '复制成功',
+            icon: 'success'
+          })
+        }
+      });
+    },
     init () {
       this.getDetail(this.id)
     },
@@ -1398,10 +1425,16 @@ export default {
         .shot-label {
           font-size: 24rpx;
           color: #333;
-          width: 150rpx;
           flex-shrink: 0;
           font-weight: bold;
           margin-bottom: 15rpx;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          image {
+            width: 26rpx;
+            height: 26rpx;
+          }
         }
 
         .shot-text {
@@ -1607,7 +1640,15 @@ export default {
     border-radius: 20rpx;
     max-height: 70vh;
     overflow: auto;
-
+    .copy {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      image {
+        width: 30rpx;
+        height: 30rpx;
+      }
+    }
     .vip-content-title {
       font-weight: bold;
       font-size: 14px;
