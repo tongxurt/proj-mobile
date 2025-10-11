@@ -1,4 +1,4 @@
-const host = "https://y.veogo.cn" 
+const host = "https://y.yoozyai.com" 
 const name = '予之文化'
 const qiniuHost = 'https://i.veogo.cn/api/ag/qiniu/upload-token'
 const qiniuBucket = 'veogo'
