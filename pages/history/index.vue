@@ -316,6 +316,7 @@ export default {
     }
   },
   onShow () {
+    this.searchText = ''
     this.unloaded = false
     const curPages = getCurrentPages()[0];
     if (typeof curPages.getTabBar === 'function' && curPages.getTabBar()) {

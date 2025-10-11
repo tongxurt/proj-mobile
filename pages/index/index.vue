@@ -544,6 +544,7 @@ export default {
     }
   },
   onShow () {
+    this.productLink = ''
     const curPages = getCurrentPages()[0];
     if (typeof curPages.getTabBar === 'function' && curPages.getTabBar()) {
       curPages.getTabBar().setData({
