@@ -128,13 +128,13 @@
         <!-- 完成状态的内容 -->
         <view
           class="work-content"
-          v-if="item.status === 'completed'"
+          v-if="item.status.indexOf('completed') !== -1"
         >
           <view>{{item.script.style}}</view>
         </view>
         <view
           class="work-tags-row"
-          v-if="item.status === 'completed'"
+          v-if="item.status.indexOf('completed') !== -1"
         >
           <view class="work-tags-box">
             <view class="work-tag">{{ item.script.segments.length }} 个镜头</view>
@@ -164,7 +164,7 @@
         <!-- 加载中状态的内容 -->
         <view
           class="work-loading"
-          v-if="item.status !== 'completed'"
+          v-if="item.status.indexOf('completed') === -1"
         >
           <view class="steps-list">
             <view

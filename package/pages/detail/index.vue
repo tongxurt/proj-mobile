@@ -86,7 +86,7 @@
     </view>
 
     <view
-      v-else-if="data.status !== 'completed'"
+      v-else-if="data.status.indexOf('completed') === -1"
       class="work-loading"
     >
       <view class="steps-list">
@@ -383,7 +383,7 @@
               <view class="record-label">成片记录：</view>
               <view
                 class="record-empty"
-                v-if="!item.uploadUrl"
+                v-if="!item.production"
               >暂无上传素材</view>
               <view
                 class="record-empty1"
@@ -393,7 +393,7 @@
                   src="/static/video_1.svg"
                   mode="aspectFill"
                 />
-                <view class="edit-btn">{{ item.uploadUrl }}</view>
+                <view class="edit-btn">{{ item.production }}</view>
                 <image
                   @click.stop="edit(item, key)"
                   src="/static/edit.svg"
@@ -407,16 +407,23 @@
 
       <!-- 底部操作栏 -->
       <view class="footer-bar">
-        <view class="footer-bar-text">已上传素材({{ uploadUrlLength }}/{{ data.script.segments.length }})</view>
+        <view class="footer-bar-head">
+          <view class="footer-bar-text">已上传素材({{ uploadUrlLength }}/{{ data.script.segments.length }})</view>
+          <view
+            class="footer-bar-download"
+            v-if="data.status === 'completed_generated'"
+            @click="download"
+          >下载</view>
+        </view>
         <view class="footer-btn-box">
           <!-- <button
             class="footer-btn outline"
             @click="exportScript"
           >导出脚本</button> -->
           <button
-            class="footer-btn"
+            :class="(data.status === 'completed_videoGenerating' || uploadUrlLength !== data.script.segments.length) ? 'disabled footer-btn' : 'footer-btn'"
             @click="oneClickSlicing"
-          >一键成片</button>
+          >{{data.status === 'completed_videoGenerating' ? '生成中' : '一键成片'}}</button>
         </view>
       </view>
     </view>
@@ -528,7 +535,8 @@ export default {
       hasReachedEnd: false,
       data: {
         script: { segments: [] },
-        commodity: {}
+        commodity: {},
+        status: ''
       },
       shootingStyle: [],
       formatTimestamp: config.formatTimestamp,
@@ -548,10 +556,95 @@ export default {
   },
   computed: {
     uploadUrlLength () {
-      return this.data.script.segments.filter(e => e.uploadUrl).length
+      return this.data.script.segments.filter(e => e.production).length
     }
   },
   methods: {
+    // 获取文件扩展名
+    getFileExtension (url) {
+      const match = url.match(/\.([^.?]+)(\?|$)/)
+      return match ? match[1] : 'file'
+    },
+    // 获取文件类型
+    getFileType (url) {
+      const ext = this.getFileExtension(url).toLowerCase()
+      if (['mp4', 'mov', 'avi', 'wmv', 'flv', 'mkv'].includes(ext)) {
+        return 'video'
+      } else if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(ext)) {
+        return 'image'
+      }
+      return 'other'
+    },
+    download () {
+      uni.showLoading({
+        title: '下载中...',
+        mask: true
+      })
+
+      uni.downloadFile({
+        url: this.data.production,
+        success: (res) => {
+          if (res.statusCode === 200) {
+            // 判断文件类型
+            const fileType = this.getFileType(this.data.production)
+
+            if (fileType === 'video') {
+              // 保存视频到相册
+              uni.saveVideoToPhotosAlbum({
+                filePath: res.tempFilePath,
+                success: () => {
+                  uni.hideLoading()
+                  uni.showToast({
+                    title: '已保存到相册',
+                    icon: 'success',
+                    duration: 2000
+                  })
+                },
+                fail: (err) => {
+                  uni.hideLoading()
+                  // 如果保存相册失败，尝试保存到本地文件
+                  this.saveToLocal(res.tempFilePath)
+                }
+              })
+            } else if (fileType === 'image') {
+              // 保存图片到相册
+              uni.saveImageToPhotosAlbum({
+                filePath: res.tempFilePath,
+                success: () => {
+                  uni.hideLoading()
+                  uni.showToast({
+                    title: '已保存到相册',
+                    icon: 'success',
+                    duration: 2000
+                  })
+                },
+                fail: (err) => {
+                  uni.hideLoading()
+                  this.saveToLocal(res.tempFilePath)
+                }
+              })
+            } else {
+              // 其他文件类型保存到本地
+              this.saveToLocal(res.tempFilePath)
+            }
+          } else {
+            uni.hideLoading()
+            uni.showToast({
+              title: '下载失败',
+              icon: 'error'
+            })
+          }
+        },
+        fail: (err) => {
+          uni.hideLoading()
+          uni.showToast({
+            title: '下载失败',
+            icon: 'error'
+          })
+          console.log('下载失败:', err)
+        }
+      })
+    },
     copy (data) {
       uni.setClipboardData({
         data: data,
@@ -595,6 +688,23 @@ export default {
       })
     },
     async oneClickSlicing () {
+      if (this.data.status === 'completed_videoGenerating' || this.uploadUrlLength !== this.data.script.segments.length) {
+        return
+      }
+      try {
+        const data = await request({
+          url: `/api/pro/v1/tasks/${this.id}`,
+          method: 'PATCH',
+          data: { "action": "composite" }
+        })
+        uni.hideLoading()
+        if (data.code === "UNAUTHORIZED") {
+          this.isLogin = true
+          return
+        }
+      } catch (error) {
+        uni.hideLoading()
+      }
     },
     async uploadImg (url, index) {
       try {
@@ -638,7 +748,7 @@ export default {
           return
         }
         this.data = data.data
-        if (this.data.status !== 'completed') {
+        if (this.data.status.indexOf('completed') === -1) {
           this.loading = false
           setTimeout(() => {
             if (this.unloaded) return
@@ -749,7 +859,7 @@ export default {
       return n[n.length - 1]
     },
     edit (item, index) {
-      this.uploadFile(item.tempFilePath, item.fileType, item, index)
+      this.uploadFile(item.tempFilePath || item.production, item.fileType, item, index)
     },
     async upload (item, index) {
       const that = this
@@ -783,32 +893,79 @@ export default {
           //     });
           //   },
           // })
+        },
+        fail: (res) => {
+          console.log(res);
         }
       });
     },
     uploadFile (tempFilePath, fileType, item, index) {
       const that = this
       const name = that.getFileName(tempFilePath)
+      console.log(name, tempFilePath, fileType, item, index);
+
+      // 检测是否是远程路径
+      const isRemote = tempFilePath.startsWith('http://') || tempFilePath.startsWith('https://')
+
+      if (isRemote) {
+        // 远程路径：先下载到本地
+        uni.showLoading({
+          title: '加载中...',
+        })
+
+        uni.downloadFile({
+          url: tempFilePath,
+          success: (downloadRes) => {
+            uni.hideLoading()
+
+            if (downloadRes.statusCode === 200) {
+              // 下载成功，使用本地临时路径
+              that.openVideoEditorWithLocalPath(downloadRes.tempFilePath, name, fileType, item, index)
+            } else {
+              uni.showToast({
+                title: '视频加载失败',
+                icon: 'none'
+              })
+            }
+          },
+          fail: (err) => {
+            uni.hideLoading()
+            console.error('下载失败:', err)
+            uni.showToast({
+              title: '视频加载失败',
+              icon: 'none'
+            })
+          }
+        })
+      } else {
+        // 本地路径：直接打开编辑器
+        that.openVideoEditorWithLocalPath(tempFilePath, name, fileType, item, index)
+      }
+    },
+
+    // 提取打开视频编辑器的逻辑为独立方法
+    openVideoEditorWithLocalPath (localFilePath, name, fileType, item, index) {
+      const that = this
 
       uni.openVideoEditor({
-        filePath: tempFilePath,
+        filePath: localFilePath,
         minDuration: 0,
         maxDuration: 60,
         success: (r) => {
           uni.showLoading({
-            title: '加载中...',
+            title: '加载中1...',
           })
           uni.request({
             url: `${config.qiniuHost}?bucket=${config.qiniuBucket}`,
             method: 'GET',
             success: async (res) => {
               uni.uploadFile({
-                url: 'https://upload.qiniup.com', //仅为示例，非真实的接口地址
+                url: 'https://upload.qiniup.com',
                 filePath: r.tempFilePath,
                 name: 'file',
                 formData: {
                   uri: r.tempFilePath,
-                  type: fileType,
+                  type: "video",
                   name,
                   key: name,
                   token: res.data.data.token
@@ -826,6 +983,9 @@ export default {
               uni.hideLoading()
             }
           })
+        },
+        fail: (err) => {
+          console.error('打开视频编辑器失败:', err)
         }
       })
     },
@@ -1566,7 +1726,6 @@ export default {
       font-size: 28rpx;
       color: #999;
       font-weight: bold;
-      margin-bottom: 20rpx;
     }
     .footer-btn-box {
       display: flex;
@@ -1593,6 +1752,11 @@ export default {
 
       &:last-child {
         margin-right: 0;
+      }
+      &.disabled {
+        background: #999;
+        color: #fff;
+        border: none;
       }
     }
   }
@@ -1669,7 +1833,17 @@ export default {
     }
   }
 }
-
+.footer-bar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20rpx;
+  .footer-bar-download {
+    font-size: 28rpx;
+    color: #3478f6;
+    font-weight: bold;
+  }
+}
 .popup-mask {
   position: fixed;
   left: 0;
