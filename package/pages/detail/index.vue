@@ -422,6 +422,7 @@
           >导出脚本</button> -->
           <button
             :class="(data.status === 'completed_videoGenerating' || uploadUrlLength !== data.script.segments.length) ? 'disabled footer-btn' : 'footer-btn'"
+            :loading="data.status === 'completed_videoGenerating'"
             @click="oneClickSlicing"
           >{{data.status === 'completed_videoGenerating' ? '生成中' : '一键成片'}}</button>
         </view>
@@ -702,6 +703,7 @@ export default {
           this.isLogin = true
           return
         }
+        this.getDetail(this.id, true)
       } catch (error) {
         uni.hideLoading()
       }
@@ -748,7 +750,7 @@ export default {
           return
         }
         this.data = data.data
-        if (this.data.status.indexOf('completed') === -1) {
+        if (this.data.status !== "completed" && this.data.status !== "completed_generated") {
           this.loading = false
           setTimeout(() => {
             if (this.unloaded) return
@@ -1758,6 +1760,9 @@ export default {
         color: #fff;
         border: none;
       }
+    }
+    .footer-btn::before {
+      margin-right: 10rpx;
     }
   }
 }
