@@ -421,10 +421,10 @@
             @click="exportScript"
           >导出脚本</button> -->
           <button
-            :class="(data.status === 'completed_videoGenerating' || uploadUrlLength !== data.script.segments.length) ? 'disabled footer-btn' : 'footer-btn'"
-            :loading="data.status === 'completed_videoGenerating'"
+            :class="(data.status === 'completed_videoGenerating' || uploadUrlLength !== data.script.segments.length || isLoading) ? 'disabled footer-btn' : 'footer-btn'"
+            :loading="data.status === 'completed_videoGenerating' || isLoading"
             @click="oneClickSlicing"
-          >{{data.status === 'completed_videoGenerating' ? '生成中' : '一键成片'}}</button>
+          >{{data.status === 'completed_videoGenerating' || isLoading ? '生成中' : '一键成片'}}</button>
         </view>
       </view>
     </view>
@@ -541,7 +541,8 @@ export default {
       },
       shootingStyle: [],
       formatTimestamp: config.formatTimestamp,
-      unloaded: false
+      unloaded: false,
+      isLoading: false
     }
   },
   onLoad (options) {
@@ -689,10 +690,11 @@ export default {
       })
     },
     async oneClickSlicing () {
-      if (this.data.status === 'completed_videoGenerating' || this.uploadUrlLength !== this.data.script.segments.length) {
+      if (this.data.status === 'completed_videoGenerating' || this.uploadUrlLength !== this.data.script.segments.length || this.isLoading) {
         return
       }
       try {
+        this.isLoading = true
         const data = await request({
           url: `/api/pro/v1/tasks/${this.id}`,
           method: 'PATCH',
@@ -766,6 +768,7 @@ export default {
         console.error('获取详情失败:', error);
       } finally {
         this.loading = false; // 结束加载
+        this.isLoading = false
       }
     },
     // 切换展开/折叠状态
@@ -904,7 +907,6 @@ export default {
     uploadFile (tempFilePath, fileType, item, index) {
       const that = this
       const name = that.getFileName(tempFilePath)
-      console.log(name, tempFilePath, fileType, item, index);
 
       // 检测是否是远程路径
       const isRemote = tempFilePath.startsWith('http://') || tempFilePath.startsWith('https://')
