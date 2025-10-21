@@ -700,17 +700,17 @@ export default {
           method: 'PATCH',
           data: { "action": "composite" }
         })
-        uni.hideLoading()
+        console.log(data)
         if (data.code === "UNAUTHORIZED") {
           this.isLogin = true
           return
         }
         this.getDetail(this.id, true)
       } catch (error) {
-        uni.hideLoading()
+        console.log(error);
       }
     },
-    async uploadImg (url, index) {
+    async uploadImg (url, index, item) {
       try {
         const data = await request({
           url: `/api/pro/v1/tasks/${this.id}`,
@@ -722,6 +722,8 @@ export default {
           this.isLogin = true
           return
         }
+        this.getDetail(this.id, true)
+        item.production = url
       } catch (error) {
         uni.hideLoading()
       }
@@ -757,13 +759,14 @@ export default {
           setTimeout(() => {
             if (this.unloaded) return
             this.getDetail(id, true)
+            console.log(id, this.data.status, this.data.production);
           }, 10000);
           return
         }
         // 初始化所有镜头为折叠状态
-        this.data.script.segments.forEach(segment => {
-          this.$set(segment, 'isExpanded', false)
-        })
+        // this.data.script.segments.forEach(segment => {
+        //   this.$set(segment, 'isExpanded', false)
+        // })
       } catch (error) {
         console.error('获取详情失败:', error);
       } finally {
@@ -848,10 +851,10 @@ export default {
     },
 
     onVideoError (e) {
-      uni.showToast({
-        title: '视频播放失败',
-        icon: 'none'
-      })
+      // uni.showToast({
+      //   title: '视频播放失败',
+      //   icon: 'none'
+      // })
     },
 
     open (item) {
@@ -957,7 +960,7 @@ export default {
         maxDuration: 60,
         success: (r) => {
           uni.showLoading({
-            title: '加载中1...',
+            title: '加载中...',
           })
           uni.request({
             url: `${config.qiniuHost}?bucket=${config.qiniuBucket}`,
@@ -979,7 +982,7 @@ export default {
                   item.uploadUrl = url
                   item.tempFilePath = r.tempFilePath
                   item.fileType = fileType
-                  that.uploadImg(url, index)
+                  that.uploadImg(url, index, item)
                 }
               });
             },
@@ -1332,7 +1335,7 @@ export default {
 .detail-root {
   background: #f7f8fa;
   min-height: 100vh;
-  padding-bottom: 120rpx;
+  padding-bottom: 200rpx;
 
   .main-content {
     width: 92vw;
